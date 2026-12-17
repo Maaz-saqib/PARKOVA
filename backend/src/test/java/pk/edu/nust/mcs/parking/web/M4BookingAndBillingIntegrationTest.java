@@ -131,6 +131,21 @@ class M4BookingAndBillingIntegrationTest {
                 .andReturn();
         long bookingId = objectMapper.readTree(createdRes.getResponse().getContentAsString()).path("id").asLong();
 
+        mockMvc.perform(get("/api/lots"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].freeSlots").value(39))
+                .andExpect(jsonPath("$[0].reservedSlots").value(1))
+                .andExpect(jsonPath("$[0].occupiedSlots").value(0))
+                .andExpect(jsonPath("$[0].bookedSlotLabels[0]").value("S1-07"));
+
+        mockMvc.perform(get("/api/lots/1/slots").with(user(guard())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.freeCount").value(39))
+                .andExpect(jsonPath("$.reservedCount").value(1))
+                .andExpect(jsonPath("$.occupiedCount").value(0))
+                .andExpect(jsonPath("$.sections[0].slots[6].status").value("RESERVED"))
+                .andExpect(jsonPath("$.sections[0].slots[0].status").value("FREE"));
+
         // Availability excludes booked window and allows adjacent window
         mockMvc.perform(get("/api/lots/1/availability")
                         .param("startAt", start1.toString())
@@ -309,5 +324,27 @@ class M4BookingAndBillingIntegrationTest {
         mockMvc.perform(get("/classic/book").with(user(driver))).andExpect(status().isOk());
         mockMvc.perform(get("/classic/receipts/{no}", receiptNo).with(user(driver))).andExpect(status().isOk());
         mockMvc.perform(get("/classic/receipts/{no}", receiptNo).with(user(guard))).andExpect(status().isOk());
+
+        UserEntity other = users.save(new UserEntity("Other Driver", "privacy-test@example.com",
+                "unused-hash", Role.DRIVER, true, Instant.now()));
+        UserPrincipal otherDriver = new UserPrincipal(other.getId(), other.getFullName(), other.getEmail(),
+                other.getPasswordHash(), other.getRole(), true);
+        bookings.save(new BookingEntity(other.getId(), slot8, "MCI123",
+                now.plus(1, ChronoUnit.DAYS), now.plus(1, ChronoUnit.DAYS).plusSeconds(3600),
+                BookingStatus.CONFIRMED, now));
+        mockMvc.perform(get("/api/sessions/mine").with(user(otherDriver)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get("/api/receipts/{no}", receiptNo).with(user(otherDriver)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/classic/receipts/{no}", receiptNo).with(user(otherDriver)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/sessions/{id}/payments", sessionId)
+                        .with(csrf()).with(user(otherDriver))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"method":"CARD_SIM","outcome":"APPROVE","idempotencyKey":"privacy-test"}
+                                """))
+                .andExpect(status().isForbidden());
     }
 }

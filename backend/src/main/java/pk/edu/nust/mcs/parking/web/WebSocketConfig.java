@@ -24,8 +24,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
-        registry.addEndpoint("/ws")
-                .setAllowedOriginPatterns("http://localhost:*", "http://127.0.0.1:*");
+        // Default same-origin checks also support HTTPS tunnel hosts when
+        // Spring processes the reverse proxy's forwarded headers.
+        registry.addEndpoint("/ws");
     }
 
     @Override

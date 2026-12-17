@@ -58,6 +58,7 @@ describe('Milestone M4 screens (F3 Booking + F4 Payments & Receipts)', () => {
                 active: true,
                 totalSlots: 40,
                 freeSlots: 28,
+                bookedSlotLabels: ['S1-01'],
                 reservedSlots: 4,
                 occupiedSlots: 8,
                 outOfServiceSlots: 0,
@@ -91,6 +92,8 @@ describe('Milestone M4 screens (F3 Booking + F4 Payments & Receipts)', () => {
     expect(screen.getByRole('region', { name: /Interactive city parking map/i })).toBeInTheDocument();
     expect(screen.getByText(/OpenStreetMap contributors/i)).toBeInTheDocument();
     expect(screen.getByText('Free: 28')).toBeInTheDocument();
+    expect(screen.getByText('S1-01')).toBeInTheDocument();
+    expect(screen.getByText('17:00 – 21:00')).toBeInTheDocument();
   });
 
   it('BookSlotPage loads window availability and surfaces 409 overlap conflict cleanly', async () => {

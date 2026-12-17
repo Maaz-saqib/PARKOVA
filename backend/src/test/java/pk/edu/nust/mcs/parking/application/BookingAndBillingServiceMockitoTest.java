@@ -94,7 +94,7 @@ class BookingAndBillingServiceMockitoTest {
         PaymentGateway gateway = new SimulatedPaymentGateway();
         bookingService = new BookingService(bookings, slots, sessions, slotService, eventPublisher, clock);
         billingService = new BillingService(
-                sessions, payments, receipts, bookings, vehicles, lots, slots, tariffs,
+                sessions, payments, receipts, bookings, lots, slots, tariffs,
                 slotService, explanationService, gateway, eventPublisher, clock
         );
 

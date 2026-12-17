@@ -206,6 +206,18 @@ export function LiveMonitorPage() {
     void loadMonitorData();
   }, [loadMonitorData]);
 
+  useEffect(() => {
+    if (!user || (user.role !== 'GUARD' && user.role !== 'ADMIN')) return;
+    let active = true;
+    const timer = window.setInterval(() => {
+      void lotsApi.slots(lotId).then((data) => {
+        if (active) setLotSlots(data);
+      }).catch(() => { /* Keep the last snapshot during temporary network failures. */ });
+    }, 10000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [lotId, user]);
+
+
   // Load READY jobs and active job metadata for ADMIN
   useEffect(() => {
     if (!user || user.role !== 'ADMIN') return;
@@ -260,41 +272,9 @@ export function LiveMonitorPage() {
         if (msg.updatedAt) {
           updateScenarioTime(msg.updatedAt);
         }
-        setLotSlots((prev) => {
-          if (!prev) return prev;
-          const byId = new Map(msg.changedSlots.map((c) => [c.slotId, c]));
-          return {
-            ...prev,
-            freeCount: msg.freeCount,
-            reservedCount: msg.reservedCount,
-            occupiedCount: msg.occupiedCount,
-            outOfServiceCount: msg.outOfServiceCount,
-            sections: prev.sections.map((sec) => ({
-              ...sec,
-              slots: sec.slots.map((slot) => {
-                const changed = byId.get(slot.id);
-                if (!changed) return slot;
-                return {
-                  ...slot,
-                  status: changed.status,
-                  activeSession: changed.sessionId
-                    ? {
-                        id: changed.sessionId,
-                        plate: changed.plate,
-                        ticketCode: slot.activeSession?.ticketCode ?? '',
-                        status: 'ACTIVE',
-                        assignedSlotId: slot.id,
-                        actualSlotId: changed.status === 'OCCUPIED' ? slot.id : null,
-                        entryAt: slot.activeSession?.entryAt ?? msg.updatedAt,
-                        parkedAt:
-                          changed.status === 'OCCUPIED' ? msg.updatedAt : null,
-                        source: slot.activeSession?.source ?? 'SIMULATED',
-                      }
-                    : null,
-                };
-              }),
-            })),
-          };
+        // Physical events omit booking reservations: reload the unified snapshot.
+        void lotsApi.slots(lotId).then(setLotSlots).catch(() => {
+          console.error('Unable to refresh slot availability');
         });
 
         for (const ch of msg.changedSlots) {

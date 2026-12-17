@@ -88,8 +88,8 @@ export function Layout() {
         aria-label="Primary navigation"
       >
         <div className="sidebar-brand">
-          <Car size={24} color="#1d4ed8" aria-hidden="true" />
-          <span>Smart Parking</span>
+          <img src="/assets/parkova.svg" width="36" height="36" alt="" />
+          <span>PARKOVA</span>
           <button
             type="button"
             className="mobile-menu-btn"

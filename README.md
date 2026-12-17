@@ -1,4 +1,13 @@
-# Smart City Online Parking and Management System
+<img src="frontend/public/assets/parkova.svg" width="80" alt="PARKOVA logo">
+
+# PARKOVA
+
+Smart City Online Parking and Management System
+
+[Share the college demo through Cloudflare Tunnel](docs/TUNNEL.md)
+
+For hosted setup, environment variables, persistent media and release verification,
+see [Deployment](docs/DEPLOYMENT.md).
 
 > **Course:** Software Construction (BESE-30, Fall 2026) — NUST MCS  
 > **Quick Mental Model for Agents & Developers:** **Python / Google Colab is the "eyes", and Java is the "brain".**  
@@ -188,7 +197,7 @@ Full contract details: [docs/contracts/vision_schema_v1.md](docs/contracts/visio
 
 | Profile | Database | Demo Accounts & 60-Day History | Command |
 |---|---|---|---|
-| **`demo`** | In-memory H2 (`MODE=PostgreSQL`), H2 Console enabled | **Yes:** `DemoAccountSeeder` + `DemoDataSeeder` (`Random(42L)` + flagged `BAD999`) | `--spring.profiles.active=demo` |
+| **`demo`** | File-backed H2 (`MODE=PostgreSQL`), H2 Console enabled | **Yes:** `DemoAccountSeeder` + `DemoDataSeeder` (`Random(42L)` + flagged `BAD999`) | `--spring.profiles.active=demo` |
 | **`postgres`** (default/prod) | PostgreSQL 17/18 (`DB_URL`, `DB_USER`, `DB_PASSWORD`) | **No** (Flyway `V1`–`V3` schema/lots only; no demo accounts) | `--spring.profiles.active=postgres` |
 
 Key settings in `application.properties`:
@@ -287,7 +296,7 @@ Open [the React interface](http://localhost:8080) or [the Thymeleaf interface](h
 Invoke-RestMethod http://localhost:8080/api/health | ConvertTo-Json -Compress
 ```
 
-Expect `status` to be `UP`, `assertionsEnabled` to be `true`, `visionMode` to be `simulated`, and `activeProfiles` to contain `demo`. The demo needs no external PostgreSQL server, Supabase credentials, npm install, or AI model downloads. It uses an in-memory H2 database in PostgreSQL compatibility mode, so runtime database changes are lost when the application stops. The simulated vision adapters exercise the workflows with simulated outputs. The [user manual](docs/USER_MANUAL.md#6-vision-lab--google-colab-workflow-step-by-step) explains how to generate the optional offline replay bundle and how to run real inference in Colab.
+Expect `status` to be `UP`, `assertionsEnabled` to be `true`, `visionMode` to be `simulated`, and `activeProfiles` to contain `demo`. The demo needs no external PostgreSQL server, Supabase credentials, npm install, or AI model downloads. Demo bookings persist in `./data/parking-demo.mv.db` relative to the server working directory. Start from the same directory each time or set `PARKOVA_DEMO_DB` to an absolute file stem. Tests use in-memory H2. For deployment, provision PostgreSQL, set `DB_URL` (JDBC URL), `DB_USER` and `DB_PASSWORD` in the hosting environment, and activate the `postgres` profile. Flyway initializes the schema. Provision the first administrator separately and persist uploaded media on a volume. The simulated vision adapters exercise the workflows with simulated outputs. The [user manual](docs/USER_MANUAL.md#6-vision-lab--google-colab-workflow-step-by-step) explains how to generate the optional offline replay bundle and how to run real inference in Colab.
 
 ### Rebuild the Frontend and Backend
 

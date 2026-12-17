@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: parkova
+    runtime: docker
+    plan: starter
+    numInstances: 1
+    healthCheckPath: /api/ready
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: postgres,production
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: PARKING_MEDIA_ROOT
+        value: /var/data/media
+    disk:
+      name: parkova-media
+      mountPath: /var/data
+      sizeGB: 10

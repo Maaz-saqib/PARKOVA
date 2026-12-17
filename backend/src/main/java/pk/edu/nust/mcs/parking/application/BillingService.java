@@ -6,11 +6,9 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -49,8 +47,6 @@ import pk.edu.nust.mcs.parking.infrastructure.persistence.SlotEntity;
 import pk.edu.nust.mcs.parking.infrastructure.persistence.SlotRepository;
 import pk.edu.nust.mcs.parking.infrastructure.persistence.TariffEntity;
 import pk.edu.nust.mcs.parking.infrastructure.persistence.TariffRepository;
-import pk.edu.nust.mcs.parking.infrastructure.persistence.VehicleEntity;
-import pk.edu.nust.mcs.parking.infrastructure.persistence.VehicleRepository;
 import pk.edu.nust.mcs.parking.infrastructure.security.UserPrincipal;
 
 /**
@@ -65,7 +61,6 @@ public class BillingService {
     private final PaymentRepository payments;
     private final ReceiptRepository receipts;
     private final BookingRepository bookings;
-    private final VehicleRepository vehicles;
     private final ParkingLotRepository lots;
     private final SlotRepository slots;
     private final TariffRepository tariffs;
@@ -80,7 +75,6 @@ public class BillingService {
             PaymentRepository payments,
             ReceiptRepository receipts,
             BookingRepository bookings,
-            VehicleRepository vehicles,
             ParkingLotRepository lots,
             SlotRepository slots,
             TariffRepository tariffs,
@@ -93,7 +87,6 @@ public class BillingService {
         this.payments = payments;
         this.receipts = receipts;
         this.bookings = bookings;
-        this.vehicles = vehicles;
         this.lots = lots;
         this.slots = slots;
         this.tariffs = tariffs;
@@ -322,33 +315,13 @@ public class BillingService {
 
     @Transactional(readOnly = true)
     public List<DriverSessionView> getMySessions(long driverUserId) {
-        List<BookingEntity> myBookings = bookings.findByUserIdWithSlotOrderByStartAtDesc(driverUserId);
-        List<VehicleEntity> myVehicles = vehicles.findByUserId(driverUserId);
-
-        Set<Long> bookingIds = new LinkedHashSet<>();
-        Set<String> plates = new LinkedHashSet<>();
-        for (BookingEntity b : myBookings) {
-            bookingIds.add(b.getId());
-            if (b.getPlate() != null) {
-                plates.add(b.getPlate());
-            }
-        }
-        for (VehicleEntity v : myVehicles) {
-            if (v.getPlate() != null) {
-                plates.add(v.getPlate());
-            }
-        }
-
-        List<ParkingSessionEntity> matched;
-        if (!bookingIds.isEmpty() && !plates.isEmpty()) {
-            matched = sessions.findByBookingIdInOrPlateInOrderByEntryAtDescIdDesc(bookingIds, plates);
-        } else if (!bookingIds.isEmpty()) {
-            matched = sessions.findByBookingIdInOrderByEntryAtDescIdDesc(bookingIds);
-        } else if (!plates.isEmpty()) {
-            matched = sessions.findByPlateInOrderByEntryAtDescIdDesc(plates);
-        } else {
+        List<Long> bookingIds = bookings.findByUserIdWithSlotOrderByStartAtDesc(driverUserId).stream()
+                .map(BookingEntity::getId).toList();
+        if (bookingIds.isEmpty()) {
             return List.of();
         }
+        List<ParkingSessionEntity> matched =
+                sessions.findByBookingIdInOrderByEntryAtDescIdDesc(bookingIds);
 
         Map<Long, String> lotNames = lots.findAll().stream()
                 .collect(Collectors.toMap(ParkingLotEntity::getId, ParkingLotEntity::getName));
@@ -440,22 +413,9 @@ public class BillingService {
     }
 
     private boolean isSessionOwnedByDriver(ParkingSessionEntity session, long driverUserId) {
-        if (session.getBookingId() != null) {
-            Optional<BookingEntity> booking = bookings.findById(session.getBookingId());
-            if (booking.isPresent() && booking.get().getUserId().equals(driverUserId)) {
-                return true;
-            }
-        }
-        if (session.getPlate() != null) {
-            boolean ownsBookedPlate = bookings.findByUserIdWithSlotOrderByStartAtDesc(driverUserId).stream()
-                    .anyMatch(b -> session.getPlate().equals(b.getPlate()));
-            if (ownsBookedPlate) {
-                return true;
-            }
-            return vehicles.findByUserId(driverUserId).stream()
-                    .anyMatch(v -> session.getPlate().equals(v.getPlate()));
-        }
-        return false;
+        return session.getBookingId() != null && bookings.findById(session.getBookingId())
+                .map(booking -> booking.getUserId().equals(driverUserId))
+                .orElse(false);
     }
 
     private String slotLabel(long slotId) {

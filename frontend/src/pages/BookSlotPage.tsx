@@ -331,7 +331,7 @@ export function BookSlotPage() {
               >
                 <option value="">Choose a slot from availability grid</option>
                 {availability?.slots.map((slot) => (
-                  <option key={slot.slotId} value={slot.slotId}>
+                  <option key={slot.slotId} value={slot.slotId} disabled={!slot.bookable}>
                     {slot.label} (Rank {slot.distanceRank}) —{' '}
                     {slot.bookable ? 'Bookable' : 'Unavailable for window'}
                   </option>
@@ -401,13 +401,14 @@ export function BookSlotPage() {
                             cursor: 'pointer',
                             opacity: slot.bookable ? 1 : 0.65,
                           }}
+                          disabled={!slot.bookable}
                           onClick={() => setSelectedSlotId(slot.slotId)}
                         >
                           <div className="slot-tile-head">
                             <span className="tabular">{slot.label}</span>
                             <span className="field-hint">R{slot.distanceRank}</span>
                           </div>
-                          <SlotStatusBadge status={slot.status} compact />
+                          {slot.bookable && <SlotStatusBadge status={slot.status} compact />}
                           <span
                             className="field-hint"
                             style={{
@@ -418,7 +419,7 @@ export function BookSlotPage() {
                                 : 'var(--occupied-ink)',
                             }}
                           >
-                            {slot.bookable ? 'Bookable in window' : 'Conflict / Closed'}
+                            {slot.bookable ? 'Bookable in window' : slot.status === 'OUT_OF_SERVICE' ? 'Out of service' : 'Booked for this window'}
                           </span>
                         </button>
                       );

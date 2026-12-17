@@ -83,7 +83,7 @@ public class SecurityConfig {
                 auth
                     .requestMatchers(
                             "/", "/index.html", "/assets/**", "/favicon.ico", "/error",
-                            "/classic/login", "/api/health",
+                            "/classic/login", "/api/health", "/api/ready",
                             "/api/auth/register", "/api/auth/login", "/api/auth/logout", "/api/auth/csrf"
                     ).permitAll()
                     .requestMatchers(HttpMethod.GET,

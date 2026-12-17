@@ -968,18 +968,13 @@ export function VisionLabPage() {
           ) : (
             <div className="stack-2">
               <p style={{ margin: 0 }}>
-                Download the self-contained job archive (<code>job.json</code> + clips,
-                no scenario times or PII) and run it on a GPU in{' '}
-                <code>inference/colab/vision_batch.ipynb</code>:
+                Export this job to process its recorded clips and slot annotations in Colab.
               </p>
               <ol style={{ margin: 0, paddingLeft: '24px' }}>
-                <li>
-                  Upload <code>job_{activeJob.jobKey}.zip</code> in Notebook Cell 3.
-                </li>
-                <li>
-                  Select <strong>Runtime &rarr; Run all</strong> (RF-DETR + PaddleOCR +
-                  vehicle-reid-0001).
-                </li>
+                <li>Download the job ZIP below and the <a href="/api/vision/vision_batch.ipynb" download="vision_batch.ipynb">PARKOVA notebook</a>.</li>
+                <li>Open <a href="https://colab.research.google.com/" target="_blank" rel="noreferrer">Google Colab</a>,
+                  upload the notebook, select a GPU runtime and run the cells in order.</li>
+                <li>When cell 3 prompts, upload <code>job_{activeJob.jobKey}.zip</code>.</li>
                 <li>
                   Download <code>results_{activeJob.jobKey}.zip</code> and continue to
                   Step 4.

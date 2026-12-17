@@ -102,7 +102,7 @@ class PlateRecognizerAdaptersTest {
                     .connectTimeout(Duration.ofSeconds(2))
                     .build();
             HttpPlateRecognizer recognizer = new HttpPlateRecognizer(
-                    baseUrl, client, new ObjectMapper(), Duration.ofMillis(250)
+                    baseUrl, client, new ObjectMapper(), HttpPlateRecognizer.READ_TIMEOUT
             );
 
             List<RecognizedRead> reads = recognizer.recognize(
@@ -117,9 +117,13 @@ class PlateRecognizerAdaptersTest {
                     CapturedFrame.ofImage("1", "fail500".getBytes(StandardCharsets.UTF_8), "fail.jpg", "image/jpeg")))
                     .isInstanceOf(PlateRecognitionException.class);
 
-            assertThatThrownBy(() -> recognizer.recognize(
+            HttpPlateRecognizer shortTimeout = new HttpPlateRecognizer(
+                    baseUrl, client, new ObjectMapper(), Duration.ofMillis(250)
+            );
+            assertThatThrownBy(() -> shortTimeout.recognize(
                     CapturedFrame.ofImage("1", "slow".getBytes(StandardCharsets.UTF_8), "slow.jpg", "image/jpeg")))
-                    .isInstanceOf(PlateRecognitionException.class);
+                    .isInstanceOf(PlateRecognitionException.class)
+                    .hasCauseInstanceOf(java.net.http.HttpTimeoutException.class);
 
             assertThatThrownBy(() -> recognizer.recognize(CapturedFrame.ofSimulated("1", "ABC-123", 0.95)))
                     .isInstanceOf(IllegalArgumentException.class)

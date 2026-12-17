@@ -1,0 +1,13 @@
+name: Build and test
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image and run backend and frontend suites
+        run: docker build --progress=plain -t parkova:test .

@@ -13,6 +13,14 @@ import org.springframework.data.repository.query.Param;
 public interface BookingRepository extends JpaRepository<BookingEntity, Long> {
 
     @Query("""
+            SELECT DISTINCT b.slot.id FROM BookingEntity b
+            WHERE b.slot.section.lot.id IN :lotIds
+              AND b.status = pk.edu.nust.mcs.parking.domain.booking.BookingStatus.CONFIRMED
+              AND b.endAt > :now
+            """)
+    java.util.Set<Long> findConfirmedSlotIds(@Param("lotIds") Collection<Long> lotIds, @Param("now") Instant now);
+
+    @Query("""
             SELECT b FROM BookingEntity b
             WHERE b.slot.id IN :slotIds
               AND b.status = pk.edu.nust.mcs.parking.domain.booking.BookingStatus.CONFIRMED

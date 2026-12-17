@@ -256,7 +256,8 @@ describe('Milestone M6b (Vision Lab 4-step wizard + Synchronized Live Monitor)',
 
     // Step 3: Colab package
     await user.click(screen.getByRole('tab', { name: /3\. Process in Colab/i }));
-    expect(screen.getByText(/inference\/colab\/vision_batch\.ipynb/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'PARKOVA notebook' }))
+      .toHaveAttribute('href', '/api/vision/vision_batch.ipynb');
 
     // Step 4: Upload results zip
     await user.click(screen.getByRole('tab', { name: /4\. Import & Play/i }));
@@ -279,6 +280,7 @@ describe('Milestone M6b (Vision Lab 4-step wizard + Synchronized Live Monitor)',
     });
 
     let pausedCalled = false;
+    let serverStatus = 'FREE';
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -374,9 +376,9 @@ describe('Milestone M6b (Vision Lab 4-step wizard + Synchronized Live Monitor)',
               lotId: 1,
               lotName: 'Saddar',
               totalSlots: 1,
-              freeCount: 1,
-              reservedCount: 0,
-              occupiedCount: 0,
+              freeCount: serverStatus === 'FREE' ? 1 : 0,
+              reservedCount: serverStatus === 'RESERVED' ? 1 : 0,
+              occupiedCount: serverStatus === 'OCCUPIED' ? 1 : 0,
               outOfServiceCount: 0,
               sections: [
                 {
@@ -389,7 +391,7 @@ describe('Milestone M6b (Vision Lab 4-step wizard + Synchronized Live Monitor)',
                       number: 7,
                       label: 'S1-07',
                       distanceRank: 7,
-                      status: 'FREE',
+                      status: serverStatus,
                       version: 0,
                       activeSession: null,
                     },
@@ -415,6 +417,7 @@ describe('Milestone M6b (Vision Lab 4-step wizard + Synchronized Live Monitor)',
     const poly = await screen.findByTestId('slot-poly-S1-07');
     expect(poly).toHaveAttribute('data-slot-status', 'FREE');
 
+    serverStatus = 'OCCUPIED';
     act(() => {
       subs['/topic/lots/1/slots']?.({
         lotId: 1,
@@ -441,6 +444,18 @@ describe('Milestone M6b (Vision Lab 4-step wizard + Synchronized Live Monitor)',
         'OCCUPIED'
       );
     });
+
+    // A physical FREE event must not erase the server's booking reservation.
+    serverStatus = 'RESERVED';
+    act(() => {
+      subs['/topic/lots/1/slots']?.({
+        lotId: 1, freeCount: 1, reservedCount: 0, occupiedCount: 0,
+        outOfServiceCount: 0, updatedAt: '2026-11-15T11:31:21Z',
+        changedSlots: [{ slotId: 7, label: 'S1-07', status: 'FREE', sessionId: null, plate: null }],
+      });
+    });
+    await waitFor(() => expect(screen.getByTestId('slot-poly-S1-07'))
+      .toHaveAttribute('data-slot-status', 'RESERVED'));
 
     act(() => {
       subs['/topic/replay/3']?.({

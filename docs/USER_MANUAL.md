@@ -33,7 +33,7 @@ For the shortest setup, follow [the instructor quick start](../README.md#instruc
 
 ### Mode A: Zero-Install `demo` Profile (Recommended for Grading & Demo)
 
-The `demo` Spring profile (`application-demo.properties`) runs an in-memory **H2 database in PostgreSQL compatibility mode** (`jdbc:h2:mem:parking;MODE=PostgreSQL`), applies Flyway migrations `V1__schema.sql` through `V3__decision_events.sql`, seeds 3 lots (`Saddar`, `Blue Area`, `F-7 Markaz` with 4 sections × 10 slots each), seeds deterministic 60-day closed session history (`Random(42L)`), seeds demo flagged plate `BAD999`, and creates one demo account per role. It needs no external database or Supabase credentials. Runtime database changes are lost when the application stops.
+The `demo` Spring profile (`application-demo.properties`) runs a file-backed **H2 database in PostgreSQL compatibility mode**, applies Flyway migrations `V1__schema.sql` through `V3__decision_events.sql`, seeds 3 lots (`Saddar`, `Blue Area`, `F-7 Markaz` with 4 sections × 10 slots each), seeds deterministic 60-day closed session history (`Random(42L)`), seeds demo flagged plate `BAD999`, and creates one demo account per role. It needs no external database or Supabase credentials. Start the server from the same directory to keep bookings across restarts. Its default database file is `./data/parking-demo.mv.db`. Set `PARKOVA_DEMO_DB` to an absolute path without the `.mv.db` extension to choose a stable location.
 
 ### Mode B: PostgreSQL 17 / 18 (`postgres` Profile)
 

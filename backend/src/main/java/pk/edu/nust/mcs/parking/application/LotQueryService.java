@@ -1,5 +1,6 @@
 package pk.edu.nust.mcs.parking.application;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.util.HashMap;
@@ -38,6 +39,7 @@ public class LotQueryService {
     private final SectionRepository sections;
     private final SlotRepository slots;
     private final TariffRepository tariffs;
+    private final Clock clock;
     private final BookingRepository bookings;
     private final ParkingSessionRepository sessions;
 
@@ -46,8 +48,10 @@ public class LotQueryService {
             SectionRepository sections,
             SlotRepository slots,
             TariffRepository tariffs,
+            Clock clock,
             BookingRepository bookings,
             ParkingSessionRepository sessions) {
+        this.clock = clock;
         this.lots = lots;
         this.sections = sections;
         this.slots = slots;
@@ -79,6 +83,7 @@ public class LotQueryService {
             int reservedSlots,
             int occupiedSlots,
             int outOfServiceSlots,
+            List<String> bookedSlotLabels,
             TariffSummaryView tariff) {
     }
 
@@ -147,6 +152,7 @@ public class LotQueryService {
         List<Long> lotIds = activeLots.stream().map(ParkingLotEntity::getId).toList();
         Map<Long, List<SlotEntity>> slotsByLot = slots.findWithSectionByLotIdIn(lotIds).stream()
                 .collect(java.util.stream.Collectors.groupingBy(s -> s.getSection().getLot().getId()));
+        Set<Long> bookedSlots = bookings.findConfirmedSlotIds(lotIds, clock.instant());
         Map<Long, TariffEntity> tariffByLot = new HashMap<>();
         for (TariffEntity t : tariffs.findByLotIdIn(lotIds)) {
             tariffByLot.putIfAbsent(t.getLot().getId(), t);
@@ -160,7 +166,13 @@ public class LotQueryService {
             int outOfService = 0;
             for (SlotEntity s : lotSlots) {
                 switch (s.getStatus()) {
-                    case FREE -> free++;
+                    case FREE -> {
+                        if (bookedSlots.contains(s.getId())) {
+                            reserved++;
+                        } else {
+                            free++;
+                        }
+                    }
                     case RESERVED -> reserved++;
                     case OCCUPIED -> occupied++;
                     case OUT_OF_SERVICE -> outOfService++;
@@ -189,6 +201,7 @@ public class LotQueryService {
                     reserved,
                     occupied,
                     outOfService,
+                    lotSlots.stream().filter(s -> bookedSlots.contains(s.getId())).map(SlotEntity::label).toList(),
                     tariffView
             );
         }).toList();
@@ -240,6 +253,7 @@ public class LotQueryService {
     public LotSlotsView getLotSlots(long lotId) {
         ParkingLotEntity lot = lots.findById(lotId)
                 .orElseThrow(() -> new ResourceNotFoundException("Parking lot not found: " + lotId));
+        Set<Long> bookedSlotIds = bookings.findConfirmedSlotIds(List.of(lotId), clock.instant());
         List<SectionEntity> lotSections = sections.findByLotIdOrderByIdAsc(lotId);
         List<SlotEntity> lotSlots = slots.findWithSectionByLotId(lotId);
         List<ParkingSessionEntity> activeSessions =
@@ -271,7 +285,10 @@ public class LotQueryService {
         int outOfService = 0;
         for (SlotEntity s : lotSlots) {
             switch (s.getStatus()) {
-                case FREE -> free++;
+                case FREE -> {
+                    if (bookedSlotIds.contains(s.getId())) reserved++;
+                    else free++;
+                }
                 case RESERVED -> reserved++;
                 case OCCUPIED -> occupied++;
                 case OUT_OF_SERVICE -> outOfService++;
@@ -282,7 +299,8 @@ public class LotQueryService {
                     s.getNumber(),
                     s.label(),
                     s.getDistanceRank(),
-                    s.getStatus(),
+                    s.getStatus() == SlotStatus.FREE && bookedSlotIds.contains(s.getId())
+                            ? SlotStatus.RESERVED : s.getStatus(),
                     s.getVersion(),
                     sessionBySlot.get(s.getId())
             );

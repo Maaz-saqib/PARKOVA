@@ -16,19 +16,18 @@ import { useApp } from '../context/AppContext';
 import type { LotAvailabilityResponse, TariffSummary } from '../types/api';
 import { formatPaisa } from '../utils/format';
 
-function describeTariff(tariff: TariffSummary | null): string {
-  if (!tariff) return 'Tariff unavailable';
-  if (tariff.type === 'FLAT') {
-    return `Flat ${formatPaisa(tariff.ratePaisa)} per stay (${tariff.graceMinutes} min grace)`;
-  }
-  if (tariff.type === 'PEAK') {
-    return `${formatPaisa(tariff.ratePaisa)}/hr off-peak, ${formatPaisa(
-      tariff.peakRatePaisa
-    )}/hr peak (${tariff.peakStart ?? '--'}–${tariff.peakEnd ?? '--'} PKT, ${
-      tariff.graceMinutes
-    } min grace)`;
-  }
-  return `Hourly ${formatPaisa(tariff.ratePaisa)}/hr (${tariff.graceMinutes} min grace)`;
+function TariffDetails({ tariff }: { tariff: TariffSummary | null }) {
+  if (!tariff) return <p>Tariff unavailable</p>;
+  const peak = tariff.type === 'PEAK';
+  return (
+    <dl className="lot-tariff">
+      <div><dt>{peak ? 'Off-peak rate' : tariff.type === 'FLAT' ? 'Flat rate' : 'Hourly rate'}</dt>
+        <dd>{formatPaisa(tariff.ratePaisa)} / {tariff.type === 'FLAT' ? 'stay' : 'hour'}</dd></div>
+      {peak && <div><dt>Peak rate</dt><dd>{formatPaisa(tariff.peakRatePaisa)} / hour</dd></div>}
+      {peak && <div><dt>Peak hours (PKT)</dt><dd>{tariff.peakStart?.slice(0, 5)} – {tariff.peakEnd?.slice(0, 5)}</dd></div>}
+      <div><dt>Grace period</dt><dd>{tariff.graceMinutes} min</dd></div>
+    </dl>
+  );
 }
 
 export function LotsOverviewPage() {
@@ -145,7 +144,7 @@ export function LotsOverviewPage() {
       const counts = document.createElement('div');
       counts.style.fontSize = '13px';
       counts.style.marginBottom = '8px';
-      counts.textContent = `Free: ${lot.freeSlots} / ${lot.totalSlots} • ${describeTariff(lot.tariff)}`;
+      counts.textContent = `Free: ${lot.freeSlots} / ${lot.totalSlots}`;
       popupEl.appendChild(counts);
 
       const actions = document.createElement('div');
@@ -187,6 +186,7 @@ export function LotsOverviewPage() {
   const totalOccupied = lots.reduce((acc, l) => acc + l.occupiedSlots, 0);
   const totalReserved = lots.reduce((acc, l) => acc + l.reservedSlots, 0);
 
+  const inspectedBookings = new Set(lots.find(lot => lot.id === availability?.lotId)?.bookedSlotLabels);
   const isStaff = user?.role === 'GUARD' || user?.role === 'ADMIN';
 
   return (
@@ -195,7 +195,7 @@ export function LotsOverviewPage() {
         <div>
           <h1 className="page-title">City-Wide Parking Availability</h1>
           <p className="page-subtitle">
-            Live lot capacity and tariff schedules across Islamabad &amp; Rawalpindi.
+            Reserved includes slots with current or upcoming bookings and slots assigned at entry.
           </p>
         </div>
         <button
@@ -289,16 +289,12 @@ export function LotsOverviewPage() {
                 )}
               </div>
 
-              <div
-                style={{
-                  background: 'var(--surface-subtle)',
-                  padding: '10px 12px',
-                  borderRadius: '6px',
-                  fontSize: '15px',
-                }}
-              >
-                <strong>Tariff:</strong> {describeTariff(lot.tariff)}
+              <div>
+                <strong>Slots with confirmed bookings</strong>
+                <div>{lot.bookedSlotLabels?.length ? lot.bookedSlotLabels.join(', ') : 'None'}</div>
+                <small>Current and upcoming time windows</small>
               </div>
+              <TariffDetails tariff={lot.tariff} />
 
               <div className="field-hint row-wrap">
                 <MapPin size={15} aria-hidden="true" />
@@ -371,7 +367,9 @@ export function LotsOverviewPage() {
                     <span className="tabular">{slot.label}</span>
                     <span className="field-hint">Rank {slot.distanceRank}</span>
                   </div>
-                  <SlotStatusBadge status={slot.status} compact />
+                  <SlotStatusBadge status={slot.status === 'FREE' && inspectedBookings.has(slot.label) ? 'RESERVED' : slot.status} compact />
+                  {inspectedBookings.has(slot.label) &&
+                    <small>Confirmed booking</small>}
                 </div>
               ))}
             </div>

@@ -1,0 +1,16 @@
+.git
+tmp/
+deliverables/
+**/.env
+**/.env.*
+**/target
+**/node_modules
+**/dist
+**/data
+**/media
+**/.venv
+**/__pycache__
+**/*.log
+.codex
+.agents
+backend/provision-demo-accounts.sql

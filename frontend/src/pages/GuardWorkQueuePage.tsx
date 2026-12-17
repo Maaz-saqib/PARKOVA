@@ -146,6 +146,19 @@ export function GuardWorkQueuePage() {
     void loadWorkQueue();
   }, [loadWorkQueue]);
 
+  // Booking changes do not always emit physical occupancy events.
+  useEffect(() => {
+    if (!user || user.role !== 'GUARD') return;
+    let active = true;
+    const timer = window.setInterval(() => {
+      void lotsApi.slots(selectedLotId).then((data) => {
+        if (active) setLotSlots(data);
+      }).catch(() => { /* Keep the current view; manual refresh reports errors. */ });
+    }, 10000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [selectedLotId, user]);
+
+
   useEffect(() => {
     if (!user || user.role !== 'GUARD') return;
     const unsubSlots = wsClient.subscribe<SlotTopicEvent>(

@@ -71,6 +71,7 @@ export interface LotSummary {
   reservedSlots: number;
   occupiedSlots: number;
   outOfServiceSlots: number;
+  bookedSlotLabels: string[];
   tariff: TariffSummary | null;
 }
 

@@ -81,7 +81,7 @@ export function LoginPage() {
     void submitCredentials(email, password);
   };
 
-  const demoProfileActive = health?.activeProfiles?.includes('demo') ?? false;
+  const demoProfileActive = health?.activeProfiles?.some((profile) => profile === 'demo' || profile === 'showcase') ?? false;
 
   return (
     <div style={{ maxWidth: '520px', margin: '16px auto' }} className="stack-3">
@@ -174,8 +174,8 @@ export function LoginPage() {
           </span>
         </div>
         <p className="field-hint" style={{ marginTop: 0 }}>
-          Seeded accounts work only when the backend runs with{' '}
-          <code>--spring.profiles.active=demo</code>. Never used in production.
+          Use these accounts to try the Driver, Guard, and Admin roles in this project demo.
+          Shared demo accounts are available in demo and showcase mode, not production.
         </p>
         <div className="stack-2">
           {DEMO_ACCOUNTS.map((acct) => (
